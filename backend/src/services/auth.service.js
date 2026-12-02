@@ -28,8 +28,11 @@ export class AuthService {
     return { user, accessToken: this.tokens.signAccessToken(user), refresh };
   }
 
-  logout(refreshToken) {
-    return this.tokens.revokeRefreshToken(refreshToken);
+  async logout({refreshToken,accessToken}) {
+    console.log("accessToken: ",accessToken);
+    console.log("refreshToken: ",refreshToken);
+    await this.tokens.revokeRefreshToken(refreshToken);
+      await this.tokens.denylistAccessToken(accessToken);
   }
 
   async changePassword(userId, currentPassword, newPassword) {

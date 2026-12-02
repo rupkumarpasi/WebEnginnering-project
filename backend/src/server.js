@@ -17,6 +17,7 @@ const server = app.listen(config.port, config.host, () => {
 async function shutdown() {
   server.close();
   await container.pool.end();
+  await container.redis.quit();
   process.exit(0);
 }
 

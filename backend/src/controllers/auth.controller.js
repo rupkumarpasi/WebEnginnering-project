@@ -3,6 +3,7 @@ import { createPkcePair, createState } from '../auth/pkce.js';
 import { badRequest, notFound, unauthorized } from '../utils/http-error.js';
 
 const REFRESH_COOKIE = 'refresh_token';
+const ACCESS_COOKIE = 'access_token';
 const OAUTH_COOKIE = 'oauth_github';
 
 // The refresh token lives in an httpOnly cookie: JavaScript in the page can NEVER read it (XSS-safe),
@@ -20,6 +21,16 @@ export class AuthController {
     this.auth = authService;
     this.users = usersService;
     this.github = githubClient;
+  }
+
+
+  #getAccessToken(req)
+  {
+     const [scheme, token] = (req.get('authorization') ?? '').split(' ');
+    if (!/^Bearer$/i.test(scheme) || !token) {
+      return next(unauthorized('Missing Bearer access token'));
+    }
+    return token;
   }
 
   // Common response for register / login / refresh / GitHub login.
@@ -50,7 +61,7 @@ export class AuthController {
   };
 
   logout = async (req, res) => {
-    await this.auth.logout(req.cookies[REFRESH_COOKIE]);
+    await this.auth.logout({refreshToken:req.cookies[REFRESH_COOKIE],accessToken: this.#getAccessToken(req)});
     res.clearCookie(REFRESH_COOKIE, { path: '/api/v1/auth' }).status(204).end();
   };
 

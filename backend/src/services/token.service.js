@@ -11,12 +11,13 @@ const sha256 = (value) => createHash('sha256').update(value).digest('hex');
  *    rotated on every use and revoked on logout / password change / theft.
  */
 export class TokenService {
-  constructor(refreshTokensRepository, { jwtSecret, accessTokenTtlSeconds, refreshTokenTtlDays, issuer, audience }) {
+  constructor(refreshTokensRepository,redis, { jwtSecret, accessTokenTtlSeconds, refreshTokenTtlDays, issuer, audience }) {
     this.refreshTokens = refreshTokensRepository;
     this.secret = jwtSecret;
     this.accessTokenTtlSeconds = accessTokenTtlSeconds;
     this.refreshTokenTtlMs = refreshTokenTtlDays * 24 * 60 * 60 * 1000;
     this.jwtOptions = { issuer, audience };
+    this.redis = redis;
   }
 
   // Keep the payload small and non-sensitive: anyone can base64-decode a JWT.
@@ -24,6 +25,7 @@ export class TokenService {
     return jwt.sign({ role: user.role }, this.secret, {
       ...this.jwtOptions,
       subject: user.id,
+       jwtid: randomUUID(), // → payload.jti
       algorithm: 'HS256',
       expiresIn: this.accessTokenTtlSeconds,
     });
@@ -33,7 +35,7 @@ export class TokenService {
   verifyAccessToken(token) {
     try {
       const payload = jwt.verify(token, this.secret, { ...this.jwtOptions, algorithms: ['HS256'] });
-      return { id: payload.sub, role: payload.role };
+      return { id: payload.sub, role: payload.role, jti: payload.jti, exp: payload.exp };
     } catch (err) {
       throw unauthorized(err.name === 'TokenExpiredError' ? 'Access token expired' : 'Invalid access token');
     }
@@ -78,4 +80,34 @@ export class TokenService {
   revokeAllForUser(userId) {
     return this.refreshTokens.revokeAllForUser(userId);
   }
+
+
+
+  denyKey(jti) {
+  return `access:deny:${jti}`;
+}
+
+async denylistAccessToken(accessToken) {
+  if (!accessToken) return;
+  let payload;
+  try {
+    payload = jwt.verify(accessToken, this.secret, {
+      ...this.jwtOptions,
+      algorithms: ['HS256'],
+      ignoreExpiration: false,
+    });
+  } catch {
+    return; // already invalid/expired — nothing to denylist
+  }
+  if (!payload.jti || !payload.exp) return;
+  const ttl = Math.max(1, payload.exp - Math.floor(Date.now() / 1000));
+  await this.redis.set(this.denyKey(payload.jti), '1', 'EX', ttl);
+}
+
+async isAccessTokenDenied(jti) {
+  if (!jti) return false;
+  return (await this.redis.exists(this.denyKey(jti))) === 1;
+}
+
+
 }
