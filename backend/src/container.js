@@ -17,6 +17,7 @@ import { TokenService } from './services/token.service.js';
 import { UsersService } from './services/users.service.js';
 import { LocalDiskStorage } from './storage/local-disk.storage.js';
 import { S3Storage } from './storage/s3.storage.js';
+import { createRedis } from './redis.js';
 
 // Pick the storage implementation from config. Both have the same methods (put/get/delete/...).
 function createStorage(uploads) {
@@ -27,13 +28,15 @@ function createStorage(uploads) {
 // Composition root. `overrides` lets tests swap pieces (fake hasher, fake GitHub fetch, ...).
 export function createContainer(overrides = {}) {
   const pool = overrides.pool ?? createPool();
+  const redis = overrides.redis ?? createRedis();
   const usersRepository = overrides.usersRepository ?? new UsersRepository(pool);
-  const refreshTokensRepository = overrides.refreshTokensRepository ?? new RefreshTokensRepository();
+  const refreshTokensRepository = overrides.refreshTokensRepository ?? new RefreshTokensRepository(redis);
+
 
   const usersService =
     overrides.usersService ??
     new UsersService(usersRepository, { hash: overrides.hashPassword, verify: overrides.verifyPassword });
-  const tokenService = new TokenService(refreshTokensRepository, { ...config.auth, ...overrides.auth });
+  const tokenService = new TokenService(refreshTokensRepository,redis, { ...config.auth, ...overrides.auth });
   const authService = new AuthService(usersService, tokenService);
   const githubClient = new GithubOAuthClient({ ...config.github, ...overrides.github }, { fetch: overrides.fetch });
 
@@ -45,6 +48,7 @@ export function createContainer(overrides = {}) {
 
   return {
     pool,
+    redis,
     usersRepository,
     refreshTokensRepository,
     usersService,
