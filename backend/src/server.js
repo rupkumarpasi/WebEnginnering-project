@@ -5,6 +5,13 @@ import { createContainer } from './container.js';
 import { bootstrapAdmin } from './data/bootstrap-admin.js';
 
 const container = createContainer();
+
+
+// Prisma migrations are applied via CLI:
+// npm run db:migrate
+// Do not run migrations automatically on every app startup.
+
+
 await migrate(container.pool);
 await bootstrapAdmin(container.usersService, config.admin);
 const app = createApp(container);

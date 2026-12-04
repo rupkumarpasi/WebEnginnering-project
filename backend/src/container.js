@@ -18,6 +18,7 @@ import { UsersService } from './services/users.service.js';
 import { LocalDiskStorage } from './storage/local-disk.storage.js';
 import { S3Storage } from './storage/s3.storage.js';
 import { createRedis } from './redis.js';
+import { createPrisma } from './db/prisma.js';
 
 // Pick the storage implementation from config. Both have the same methods (put/get/delete/...).
 function createStorage(uploads) {
@@ -27,9 +28,10 @@ function createStorage(uploads) {
 
 // Composition root. `overrides` lets tests swap pieces (fake hasher, fake GitHub fetch, ...).
 export function createContainer(overrides = {}) {
+   const prisma = overrides.prisma ?? createPrisma();
   const pool = overrides.pool ?? createPool();
   const redis = overrides.redis ?? createRedis();
-  const usersRepository = overrides.usersRepository ?? new UsersRepository(pool);
+  const usersRepository = overrides.usersRepository ?? new UsersRepository(prisma);
   const refreshTokensRepository = overrides.refreshTokensRepository ?? new RefreshTokensRepository(redis);
 
 
@@ -47,6 +49,7 @@ export function createContainer(overrides = {}) {
   const security = { ...config.security, ...overrides.security };
 
   return {
+     prisma,
     pool,
     redis,
     usersRepository,
