@@ -20,7 +20,11 @@ export default function Layout() {
           </Link>
           <div className="flex items-center gap-1">
             <NavLink className={navLinkClass} to="/">Home</NavLink>
-            <NavLink className={navLinkClass} to="/users">Users</NavLink>
+            <NavLink className={navLinkClass} to="/users" 
+            onMouseEnter={()=>import("../pages/Users.jsx")}
+            >
+              Users
+              </NavLink>
             {user && <NavLink className={navLinkClass} to="/profile">Profile</NavLink>}
           </div>
           <div className="flex items-center gap-1">
