@@ -3,8 +3,10 @@ import { pageLinks } from '../utils/query.js';
 // Dependency Injection: the controller RECEIVES its service instead of creating it.
 // It no longer imports UsersService or UsersRepository at all.
 export class UsersController {
-  constructor(usersService) {
+  constructor(usersService,usersQueryService,usersCommandService) {
     this.usersService = usersService;
+    this.usersQueryService = usersQueryService;
+    this.usersCommandService = usersCommandService;
   }
 
   list = async (req, res) => {
@@ -13,8 +15,15 @@ export class UsersController {
   };
 
   getById = async (req, res) => {
-    res.json({ data: await this.usersService.getById(req.params.id) });
+  
+    res.json({data: await this.usersQueryService.getById(req.params.id)});
+
+    // return res.json({ data: await this.usersService.getById(req.params.id) });
   };
+
+  getEventById=async(req,res)=>{
+    res.json({data:await this.usersService.getEventById(req.params.id)});
+  }
 
   create = async (req, res) => {
     const user = await this.usersService.create(req.body);
@@ -22,7 +31,8 @@ export class UsersController {
   };
 
   update = async (req, res) => {
-    res.json({ data: await this.usersService.update(req.params.id, req.body) });
+        res.json({ data: await this.usersCommandService.update(req.params.id, req.body) });
+    // res.json({ data: await this.usersService.update(req.params.id, req.body) });
   };
 
   // Admin only (RBAC): PATCH /users/:id/role  { "role": "admin" }

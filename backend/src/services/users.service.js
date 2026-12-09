@@ -25,8 +25,9 @@ const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
 
 export class UsersService {
   // `hash` / `verify` are injectable so tests can use fast fakes instead of real scrypt.
-  constructor(usersRepository, { hash = hashPassword, verify = verifyPassword } = {}) {
+  constructor(usersRepository,eventsRepository, { hash = hashPassword, verify = verifyPassword } = {}) {
     this.users = usersRepository;
+    this.eventsRepository = eventsRepository;
     this.hash = hash;
     this.verify = verify;
   }
@@ -54,6 +55,11 @@ export class UsersService {
     const user = await this.users.findById(id);
     if (!user) throw notFound(`User ${id} does not exist`);
     return toPublicUser(user);
+  }
+
+  async getEventById(id)
+  {
+  return await this.eventsRepository.getEventById(id);
   }
 
   // `role` is a second argument, NOT part of the request body — only trusted code (seed, admin tools) sets it.
