@@ -25,5 +25,8 @@ export function createUsersRouter({ usersController: c, avatarController: a, aut
   router.post('/:id/avatar/presign',  requirePermission('users:update'), validateBody(presignSchema),        a.presign);
   router.post('/:id/avatar/complete', requirePermission('users:update'), validateBody(completeUploadSchema), a.complete);
 
+  //--Assignment 3.4 -- events get by Id
+  router.get("/:id/events", requirePermission('users:read'),c.getEventById);
+
   return router;
 }
