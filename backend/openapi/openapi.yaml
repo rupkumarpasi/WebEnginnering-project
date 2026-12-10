@@ -1,0 +1,66 @@
+openapi: 3.1.0
+info:
+  title: users-api
+  version: 1.0.0
+  description: ITEX 320 users-api (Unit 2 + Unit 3)
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local
+paths:
+  /api/v1/users/{id}:
+    get:
+      summary: Get user by id
+      tags: [Users]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Public user
+          headers:
+            X-Cache:
+              schema: { type: string, enum: [HIT, MISS] }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/PublicUser" }
+        "401": { description: Unauthorized }
+        "404": { description: Not found }
+  /api/v1/auth/login:
+    post:
+      summary: Login
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Access token (+ refresh cookie)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PublicUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [customer, admin] }

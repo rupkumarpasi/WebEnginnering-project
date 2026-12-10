@@ -8,9 +8,14 @@ import { requestLogger } from './middleware/request-logger.js';
 import { requireJson } from './middleware/require-json.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createUsersRouter } from './routes/users.routes.js';
+import { mountDocs } from './docs/openapi.js';
+import { mountGraphql } from './graphql/mount.js';
+import { createGraphqlSchema } from './graphql/schema.js';
+
 
 export function createApp(container) {
   const app = express();
+  mountDocs(app);
 
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -24,6 +29,15 @@ export function createApp(container) {
   app.use(requireJson);
   app.use(express.json({ limit: config.bodyLimit }));
   app.use(cookieParser()); // fills req.cookies (needed for the refresh-token cookie)
+
+  const graphqlSchema = createGraphqlSchema({
+    usersQueryService: container.usersQueryService,
+  });
+  mountGraphql(app, {
+    schema: graphqlSchema,
+    authenticate: container.authenticate,
+    contextFromReq: (req) => ({ user: req.user }),
+  });
 
   // ── 2. Routes ──
   app.get('/health', (req, res) => {

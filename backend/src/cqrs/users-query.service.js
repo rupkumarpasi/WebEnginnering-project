@@ -21,8 +21,16 @@ export class UsersQueryService {
     return { ...publicUser, _cache: 'MISS' };
   }
 
-  // async list(query) {
-  //   // Optional: skip caching lists in this assignment (harder invalidation).
-  //   return this.users.findAll(/* filters in service as before */);
-  // }
+  async list({ limit = 20 } = {}) {
+    const requestedLimit = Number(limit);
+    const safeLimit = Number.isInteger(requestedLimit)
+      ? Math.min(100, Math.max(1, requestedLimit))
+      : 20;
+    const users = await this.users.findAll();
+    return {
+      data: users
+        .slice(0, safeLimit)
+        .map((user) => stripHash(user)),
+    };
+  }
 }
