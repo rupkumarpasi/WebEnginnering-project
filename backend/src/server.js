@@ -4,6 +4,8 @@ import { config } from './config/env.js';
 import { createContainer } from './container.js';
 import { bootstrapAdmin } from './data/bootstrap-admin.js';
 
+
+
 const container = createContainer();
 
 
@@ -15,6 +17,7 @@ const container = createContainer();
 await migrate(container.pool);
 await bootstrapAdmin(container.usersService, config.admin);
 const app = createApp(container);
+
 
 const server = app.listen(config.port, config.host, () => {
   console.log(`👤 Users API on http://${config.host}:${config.port} (${config.env}, pid ${process.pid})`);
